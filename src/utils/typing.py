@@ -4,12 +4,12 @@
 #- Imports -----------------------------------------------------------------------------------------
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Tuple
+from typing import List, Tuple
 
 from sklearn.mixture import GaussianMixture
 from redwrenlib.utils import defaults
 from redwrenlib.typing import (
-    float2d_t, float3d_t
+    float2d_t, float3d_t, data_dict_t
 )
 
 
@@ -43,7 +43,7 @@ class SensorValues:
         self.values.append(read_values)
 
 
-# Default parameters for Gaussian Mixture models.
+#
 @dataclass(frozen=True)
 class ModelParameters:
     threshold:  float = defaults.MODEL_THRESHOLD
@@ -51,12 +51,20 @@ class ModelParameters:
     n_components: int = defaults.MODEL_N_COMPONENTS
 
 
+# Structure representing saved gesture data: parameters plus per-model GaussianMixture lists.
+@dataclass(frozen=True)
+class GestureData: # identical to SensorData, exactly
+    parameters: List[ModelParameters]
+    models: data_dict_t
+
+
 # Immutable input bundle used when recording a new gesture (name, repeats, sensors, params).
 @dataclass(frozen=True)
 class GestureInput:
     filename: str
     repeats: int
-    parameters: Dict[int, ModelParameters]
+    sensors: Tuple[int, ...]
+    parameters: Tuple[ModelParameters, ...]
 
 
 # Structure used when updating an existing gesture file (filename, new data and original inputs).
@@ -70,4 +78,5 @@ class GestureUpdater:
 
 sensor_values_t = List[SensorValues]
 model_parameters_t = Tuple[ModelParameters, ...]
+
 
