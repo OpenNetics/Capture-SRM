@@ -3,42 +3,37 @@
 
 #- Imports -----------------------------------------------------------------------------------------
 
-from typing import Any, Dict, List, Tuple
+from typing import Any
+from datetime import datetime
 
 import pyqtgraph as pg
 from PySide6.QtCore import Qt, QSize
-from PySide6.QtGui import QKeyEvent
+from PySide6.QtGui import QKeyEvent, QFont
 from PySide6.QtWidgets import (
     QDialog, QWidget, QFrame,
-    QComboBox, QFileDialog, QLabel, QMessageBox, QTextEdit, QSlider,
+    QComboBox, QFileDialog, QLabel, QMessageBox, QTextEdit, QSlider, QLineEdit,
     QHBoxLayout, QVBoxLayout, QScrollArea,
 )
 from redwrenlib.typing import int2d_t
 from redwrenlib.utils.debug import alert
 
-from src.analyse import analyse_create, analyse_update
-from src.utils.extra import new_color, datestring
-from src.utils.ui import (
+from analyse import analyse_create, analyse_update
+from utils.extra import new_color, datestring
+from utils.ui import (
     EditLabel,
     spacedh, create_button,
 )
-from src.utils.style import (
+from utils.style import (
     APPLICATION_NAME,
-    BACKGROUND_COLOR, BACKGROUND_HIGHLIGHT_COLOR,
+    BACKGROUND_COLOR, BACKGROUND_HIGHLIGHT_COLOR, ACCENT_COLOR,
     WINDOW_SIZE, GRAPH_HEIGHT, ZOOM_SLIDER_WIDTH,
-    RAW_VALUE_BOX_STYLE, COMBOBOX_STYLE, SCROLL_BAR_STYLE, LABEL_BODY_STYLE,
+    RAW_VALUE_BOX_STYLE, COMBOBOX_STYLE, SCROLL_BAR_STYLE, LABEL_BODY_STYLE, TEXT_BOX_STYLE,
 )
-from src.utils.typing import (
-    SensorValues, ModelParameters,
+from utils.typing import (
+    SensorValues, RecordAction, Tab,
     sensor_values_t,
-    RECORD_ACTION_STOP,
-    RECORD_ACTION_START,
-    RECORD_ACTION_DISCARD,
-    RECORD_ACTION_RESTART,
-    RECORD_ACTION_TERMINATE,
-    TAB1, TAB2,
 )
-from src.serial import (
+from talk import (
     select_port, select_baud_rate,
     baud_rates, connected_ports
 )
@@ -74,8 +69,8 @@ class GestureTracker(QWidget):
         #========================================
         # class vars with their init values
         #========================================
-        self._graphlines: List[GraphLine] = []
-        self._counter: List[float] = [0]
+        self._graphlines: list[GraphLine] = []
+        self._counter: list[float] = [0]
         self._toggle_recent: int = 0
         self._freeze: bool = False
 
@@ -86,6 +81,7 @@ class GestureTracker(QWidget):
         self._init_graph_plot()
         self._init_graph_footer()
         self._init_raw_data()
+        self._init_serial_writer()
 
 
     #- Private: Initialise Components --------------------------------------------------------------
@@ -118,7 +114,8 @@ class GestureTracker(QWidget):
         header_layout.addWidget(zoom_label)
 
         self._zoom_slider = QSlider(Qt.Orientation.Horizontal, self)
-        self._zoom_slider.setRange(0, 10)
+        self._zoom_slider.setRange(0, 20)
+        self._zoom_slider.setTickInterval(5)
         self._zoom_slider.setValue(0)
         self._zoom_slider.setMaximumWidth(ZOOM_SLIDER_WIDTH)
         self._zoom_slider.setToolTip(" [All] ")
@@ -152,7 +149,7 @@ class GestureTracker(QWidget):
         self._plot_widget.setFixedHeight(GRAPH_HEIGHT)
 
         self._plot_widget.showGrid(x=True, y=True)
-        self._plot_widget.setMouseEnabled(True, True)
+        self._plot_widget.setMouseEnabled(False, False)
 
 
     # Create footer area containing legends and connection/baud selectors.
@@ -161,21 +158,29 @@ class GestureTracker(QWidget):
         self._layout.addLayout(self._legend_layout)
 
         #========================================
-        # port refresh button
-        #========================================
-        connection_refresh_button = create_button(
-            "Refresh", "Reflesh port list", self._button_refresh_connections)
-        self._legend_layout.addWidget(connection_refresh_button)
-
-        #========================================
         # port list
         #========================================
         self._connection_list = QComboBox()
-        self._connection_list.addItems(["<SELECT>"] + connected_ports())
+        self._connection_list.addItems(["<SELECT>"])
         self._connection_list.setToolTip("Select Connection Port")
         self._connection_list.setStyleSheet(COMBOBOX_STYLE)
-        self._connection_list.currentTextChanged.connect(select_port)
         self._legend_layout.addWidget(self._connection_list)
+
+        # refresh port list everytime the list is clicked
+        def _dynamic_port_list(event):
+            self._connection_list.clear() # remove old values
+            self._connection_list.addItems(["<SELECT>"] + connected_ports())
+            QComboBox.mousePressEvent(self._connection_list, event)
+
+        self._connection_list.mousePressEvent = lambda event: _dynamic_port_list(event)
+
+        # resize component to fit text size
+        def _dynamic_port_select(option: str):
+            width = 150 + len(option) * 1.5
+            self._connection_list.setStyleSheet(COMBOBOX_STYLE + f"QComboBox {{width: {width}px;}}")
+            select_port(option)
+
+        self._connection_list.currentTextChanged.connect(_dynamic_port_select)
 
         #========================================
         # baud rate list
@@ -205,13 +210,33 @@ class GestureTracker(QWidget):
         self._data_display.setStyleSheet(RAW_VALUE_BOX_STYLE)
         self._data_display.setReadOnly(True)
 
+        monospaced_font = QFont("Courier New", 15)
+        self._data_display.setFont(monospaced_font)
+
         self._scroll_area_layout.addWidget(self._data_display)
         self._scroll_area.setWidget(self._scroll_area_content)
 
         self._layout.addWidget(self._scroll_area)
 
 
-    #- Private: Sensor Data ------------------------------------------------------------------------
+    # Text box to write serial data
+    def _init_serial_writer(self) -> None:
+        serial_write = QLineEdit()
+        serial_write.setPlaceholderText("Serial Write")
+        serial_write.setToolTip("Enable/Disable different components based on return commands")
+        serial_write.setStyleSheet(TEXT_BOX_STYLE + "margin: 0 12%;")
+        self._layout.addWidget(serial_write)
+
+        def handle_return_pressed():
+            self._append_data(
+                f'<span style="color: {ACCENT_COLOR};">{serial_write.text()}</span>'
+            )
+            serial_write.clear() # clear the QLineEdit
+
+        serial_write.returnPressed.connect(handle_return_pressed)
+
+
+    #- Private Methods -----------------------------------------------------------------------------
 
     # Update the plot from graphlines unless the UI is frozen.
     def _update_plot(self) -> None:
@@ -229,11 +254,47 @@ class GestureTracker(QWidget):
             self._plot_widget.addItem(sliced_line)
 
 
+    # Add data to the raw data box with current time
+    def _append_data(self, data: Any) -> None:
+        timestamp = datetime.now().strftime("%H:%M:%S.%f")[:-3]  # slice to get milliseconds
+
+        self._data_display.append(
+            f'<span style="color: {ACCENT_COLOR};">{timestamp}</span>  {data}'
+        )
+
+
+    # Record control callback implementing start/stop/discard/restart semantics.
+    def _record_data(self, action: RecordAction) -> None:
+        # create a new timestamp- add start point
+        if action == RecordAction.START:
+            self._records_stamps.append([len(self._counter)])
+            self._plot_widget.setBackground(BACKGROUND_HIGHLIGHT_COLOR)
+
+        # add end point for last created timestamp
+        elif action == RecordAction.STOP:
+            self._records_stamps[-1].append(len(self._counter))
+            self._plot_widget.setBackground(BACKGROUND_COLOR)
+
+        # delete the last timestamp
+        elif action == RecordAction.DISCARD:
+            self._records_stamps.pop()
+            self._plot_widget.setBackground(BACKGROUND_HIGHLIGHT_COLOR)
+
+        # reset the start point for the current timestamp to current counter value
+        elif action == RecordAction.RESTART:
+            self._records_stamps[-1][0] = len(self._counter)
+
+        # empty the record, clear all timestamps
+        else: # == RecordAction.TERMINATE
+            self._records_stamps = []
+            self._plot_widget.setBackground(BACKGROUND_COLOR)
+
+
     #- Private: Button Actions ---------------------------------------------------------------------
 
     def _zoom_value(self, value: int):
         value *= 5
-        label = " [All] " if value == 0 else f"Latest {value}"
+        label = " [All] " if value == 0 else f" Viewing latest {value} "
         self._zoom_slider.setToolTip(label)
         self._toggle_recent = 0 - value
 
@@ -281,7 +342,7 @@ class GestureTracker(QWidget):
         # sensor/source names
         #========================================
         # get all the set names from the graph footer EditLabels
-        source_names: List[str] = [ source.text() for source in self._graphlines ]
+        source_names: tuple[str, ...] = tuple([source.text() for source in self._graphlines])
 
         # ensure all sensors have unique names
         if not check_sources_name(source_names): return
@@ -300,25 +361,12 @@ class GestureTracker(QWidget):
             return # return if the values were None: happens when invalid values are entered
 
         #========================================
-        # parse retrieved values depending on the window tab it was returned from
+        # parse retrieved values depending on the tab it was returned from
         #========================================
         tab, dialog_inputs = dialog_return
 
-        if tab == TAB1:
-            # dialog_inputs: GestureInput
-            repeats: int = dialog_inputs.repeats
-            filename: str = dialog_inputs.filename
-            parameters: Dict[int, ModelParameters] = dialog_inputs.parameters
-            analyse_method = analyse_create # analyse method to call
-
-        elif tab == TAB2:
-            # dialog_inputs: GestureUpdater
-            repeats: int = dialog_inputs.file.repeats
-            filename: str = dialog_inputs.file.filename
-            parameters: Dict[int, ModelParameters] = dialog_inputs.file.parameters
-            analyse_method = analyse_update # analyse method to call
-
-        else: return # return for invalid tabs
+        analyse_method = analyse_create if tab == Tab.CREATE else analyse_update
+        # .get_inputs() returns None when tab isnt Tab.CREATE or Tab.UPDATE anyways
 
         #========================================
         # pop the gesture record window
@@ -327,11 +375,11 @@ class GestureTracker(QWidget):
         self._records_stamps: int2d_t = []
 
         # repeats = how many readings to read
-        # self._record_data = method to handle data record. it accepts RECORD_ACTION_x enums args
-        inputs = RecordInputs(repeats, self._record_data)
+        # self._record_data = method to handle data record. it accepts RecordAction.x enums args
+        inputs = RecordInputs(dialog_inputs.repeats, self._record_data)
 
         if inputs.exec() != QDialog.Accepted:
-            self._record_data(RECORD_ACTION_TERMINATE) # if a record was created, close & clear it
+            self._record_data(RecordAction.TERMINATE) # if a record was created, close & clear it
             return # exit if pressed cancel on the record prompt
 
         #========================================
@@ -349,8 +397,8 @@ class GestureTracker(QWidget):
         # is processed and selected data is stored in a sensor_values_t list.
 
         analyse_data: sensor_values_t = []
-        for source in parameters.keys():
-            source_info: SensorValues = SensorValues(source_names[source])
+        for i, source in enumerate(dialog_inputs.source_ids):
+            source_info: SensorValues = SensorValues(dialog_inputs.file_sources[i])
 
             for start, end in self._records_stamps:
                 source_info.AddValues(
@@ -360,51 +408,15 @@ class GestureTracker(QWidget):
 
             analyse_data.append(source_info)
 
-        analyse_method(
-            filename, analyse_data, tuple(parameters.values()),
-            getattr(dialog_inputs, 'data', None) # to make the two analyse methods similar
-        )
-
-
-    # Record control callback implementing start/stop/discard/restart semantics.
-    def _record_data(self, action: int) -> None:
-        # create a new timestamp- add start point
-        if action == RECORD_ACTION_START:
-            self._records_stamps.append([len(self._counter)])
-            self._plot_widget.setBackground(BACKGROUND_HIGHLIGHT_COLOR)
-
-        # add end point for last created timestamp
-        elif action == RECORD_ACTION_STOP:
-            self._records_stamps[-1].append(len(self._counter))
-            self._plot_widget.setBackground(BACKGROUND_COLOR)
-
-        # delete the last timestamp
-        elif action == RECORD_ACTION_DISCARD:
-            self._records_stamps.pop()
-            self._plot_widget.setBackground(BACKGROUND_HIGHLIGHT_COLOR)
-
-        # reset the start point for the current timestamp to current counter value
-        elif action == RECORD_ACTION_RESTART:
-            self._records_stamps[-1][0] = len(self._counter)
-
-        # empty the record, clear all timestamps
-        else: # == RECORD_ACTION_TERMINATE
-            self._records_stamps = []
-            self._plot_widget.setBackground(BACKGROUND_COLOR)
-
-
-    # Refresh the list of available serial connection ports in the combobox.
-    def _button_refresh_connections(self) -> None:
-        self._connection_list.clear() # remove old values
-        self._connection_list.addItems(["<SELECT>"] + connected_ports())
+        analyse_method(dialog_inputs.filename, analyse_data, dialog_inputs.parameters)
 
 
     #- Public Calls --------------------------------------------------------------------------------
 
     # Append new sensor values to internal buffers and create graph lines as needed.
-    def add_data(self, values: List[Any]) -> None:
+    def add_data(self, values: list[Any]) -> None:
         # add data to the raw data area
-        self._data_display.append(str(values))
+        self._append_data(values)
         self._counter.append(self._counter[-1] + 1)
 
         # clear old data and add new lines
@@ -419,7 +431,7 @@ class GestureTracker(QWidget):
                 #========================================
                 # draw the line
                 #========================================
-                colors: Tuple[int, int, int] = new_color()
+                colors: tuple[int, int, int] = new_color()
                 text_label = EditLabel(f"source{i+1}", colors)
 
                 new_line: GraphLine = GraphLine(
@@ -476,7 +488,7 @@ class GestureTracker(QWidget):
 
         elif event.key() in [Qt.Key_Plus, Qt.Key_Equal]:
             value = self._zoom_slider.value()
-            if value != 10: self._zoom_slider.setValue(value + 1)
+            if value != 20: self._zoom_slider.setValue(value + 1)
 
         elif event.key() in [Qt.Key_Underscore, Qt.Key_Minus]:
             value = self._zoom_slider.value()
