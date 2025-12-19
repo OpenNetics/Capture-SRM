@@ -7,21 +7,12 @@ from typing import Any, Callable
 
 from redwrenlib.utils.debug import alert
 from PySide6.QtWidgets import (
-    QLabel,
-    QLineEdit,
-    QBoxLayout,
-    QHBoxLayout,
-    QVBoxLayout,
-    QMessageBox,
-    QPushButton,
-    QSpacerItem,
+    QLabel, QMessageBox, QPushButton, QSpacerItem,
+    QHBoxLayout, QVBoxLayout, QLayout,
     QSizePolicy,
 )
 
-from .style import (
-    BUTTON_STYLE,
-    TEXT_BODY,
-)
+from .style import BUTTON_STYLE
 
 
 #- Lib ---------------------------------------------------------------------------------------------
@@ -69,52 +60,21 @@ def alert_box(status: str, message: str) -> None:
     msg_box.exec_()
 
 
-# Simple editable label that auto-resizes to fit its text.
-class EditLabel(QLineEdit):
+# Delete all elemets in recursive from a layout.
+def clear_layout(layout: QLayout) -> None:
+    while layout.count():
+        item = layout.takeAt(0)
+        if item is None: continue
 
-    # Initialise EditLabel with given text and set up auto-resize behaviour.
-    def __init__(self, label: str) -> None:
-        super().__init__()
-        self.setStyleSheet("max-width: 40px; padding: 2px;")
-        self.textChanged.connect(self.adjustWidth)
-        self.setText(label)
+        widget = item.widget()
+        if widget:
+            widget.setParent(None)
+            widget.deleteLater()
+            continue
 
+        child_layout = item.layout()
+        if child_layout:
+            clear_layout(child_layout)
+            layout.removeItem(item)
+            child_layout.deleteLater()
 
-    # Adjust the widget width to match the current text content (capped).
-    def adjustWidth(self) -> None:
-        metrics = self.fontMetrics()
-        text_width = metrics.horizontalAdvance(self.text())
-        self.setFixedWidth(min(text_width + 10, 100))
-
-
-class LabelledText:
-
-    def __init__(
-        self, title: str, value: str, placeholder: str, parent_layout: QBoxLayout,
-        visible: bool = True
-    ) -> None:
-        layout = QHBoxLayout()
-
-        self._text_label = QLabel(title)
-        self._text_label.setVisible(visible)
-        self._text_label.setStyleSheet(TEXT_BODY)
-        self._text_label.setFixedWidth(100)
-        layout.addWidget(self._text_label)
-
-        self._text_input = QLineEdit()
-        self._text_input.setVisible(visible)
-        self._text_input.setPlaceholderText(placeholder)
-        self._text_input.setText(value)
-        self._text_input.setStyleSheet(TEXT_BODY)
-        layout.addWidget(self._text_input)
-
-        parent_layout.addLayout(layout)
-
-
-    def visibility(self, visible: bool) -> None:
-        self._text_label.setVisible(visible)
-        self._text_input.setVisible(visible)
-
-
-    def text(self) -> str:
-        return self._text_input.text()
