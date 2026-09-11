@@ -1,0 +1,12 @@
+
+# <type>(<optional-scope>): <subject>
+#
+# Types: feat, fix, docs, style, refactor, perf, test, build, chore, ci
+# Scope: optional, lowercase area of change, e.g. ble, led, hx711, board, build
+# Subject: imperative, lowercase, no period
+#
+# Language: British English (centralise, standardise, etc.)
+#
+# Optional bullet points (4-8, max 10):
+# * <what or why>
+

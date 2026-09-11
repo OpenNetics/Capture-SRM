@@ -1,0 +1,48 @@
+[env]
+# Set Python path for the project
+PYTHONPATH = "{{cwd}}/src:{{cwd}}"
+
+[tools]
+# Python 3.14 (matches pyproject.toml requirement)
+python = "3.14"
+uv = "latest"
+
+[tasks.run]
+description = "Run the CaptureSRM application"
+dir = "{{cwd}}"
+run = """
+# Install dependencies with uv if needed
+if ! uv --version > /dev/null 2>&1; then
+  echo "Setting up uv..."
+  mis e install uv
+fi
+
+# Ensure dependencies are synced
+uv sync
+
+# Run the application
+uv run python src/main.py
+"""
+
+[tasks.install]
+description = "Install dependencies with uv"
+dir = "{{cwd}}"
+run = """
+uv sync
+"""
+
+[tasks.test]
+description = "Run tests"
+dir = "{{cwd}}"
+run = """
+uv run pytest test/
+"""
+
+[tasks.dev]
+description = "Run the app in development mode with auto-reload"
+dir = "{{cwd}}"
+run = """
+uv sync
+uv run python -m pytest test/ --tb=short || true
+uv run python src/main.py
+"""
