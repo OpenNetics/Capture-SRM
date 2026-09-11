@@ -1,0 +1,87 @@
+
+# window/helper.py
+
+#- Imports -----------------------------------------------------------------------------------------
+
+from random import randint
+
+from PySide6.QtWidgets import (
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QPushButton,
+    QSpacerItem,
+    QSizePolicy,
+    QHBoxLayout,
+)
+
+from .style import (
+    BUTTON_STYLE,
+    TEXT_BODY,
+)
+
+
+#- Lib ---------------------------------------------------------------------------------------------
+
+def new_color() -> (int, int, int):
+    return (randint(0, 255), randint(60, 255), randint(0, 200))
+
+
+def spaced_element(layout) -> None:
+    spacer = QSpacerItem(20, 20, QSizePolicy.Expanding, QSizePolicy.Preferred)
+    layout.addItem(spacer)
+
+
+def blank_line(layout: QHBoxLayout) -> None:
+    line = QLabel()
+    line.setFixedHeight(1)
+    layout.addWidget(line)
+
+
+def labelled_text_widget(title: str, value: str, parent_layout: QHBoxLayout) -> QLineEdit:
+    layout = QHBoxLayout()
+
+    text_label = QLabel(title)
+    text_label.setStyleSheet(TEXT_BODY)
+    text_label.setFixedWidth(100)
+    layout.addWidget(text_label)
+
+    text_input = QLineEdit()
+    text_input.setText(value)
+    text_input.setStyleSheet(TEXT_BODY)
+    layout.addWidget(text_input)
+
+    parent_layout.addLayout(layout)
+    return text_input
+
+
+def create_button(text: str, callback: callable) -> QPushButton:
+    button = QPushButton(text)
+    button.setStyleSheet(BUTTON_STYLE)
+    button.clicked.connect(callback)
+
+    return button
+
+
+def alert_box(window, status: str, message: str) -> None:
+    msg_box = QMessageBox(window)
+    msg_box.setIcon(QMessageBox.NoIcon)
+    msg_box.setWindowTitle(status)
+    msg_box.setText(message)
+    msg_box.exec_()
+
+
+class EditLabel(QLineEdit):
+
+    def __init__(self, label: str) -> None:
+        super().__init__()
+        self.setStyleSheet("max-width: 40px; padding: 2px;")
+        self.textChanged.connect(self.adjustWidth)
+        self.setText(label)
+
+
+    def adjustWidth(self) -> None:
+        metrics = self.fontMetrics()
+        text_width = metrics.horizontalAdvance(self.text())
+        self.setFixedWidth(min(text_width + 10, 100))
+
