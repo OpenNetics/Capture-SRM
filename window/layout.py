@@ -3,55 +3,48 @@
 
 #- Imports -----------------------------------------------------------------------------------------
 
-from random import randint
-
 import pyqtgraph as pg
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import (
     QLabel,
     QWidget,
     QTextEdit,
+    QComboBox,
     QScrollArea,
     QVBoxLayout,
     QHBoxLayout,
-    QPushButton,
-    QSizePolicy,
-    QSpacerItem
+    QFileDialog,
+    QMessageBox
+)
+
+from utils import connected_ports, baud_rates
+from .helper import (
+    new_color,
+    spaced_element
+)
+from .style import (
+    BACKGROUND_COLOR,
+    FONT_COLOR,
+    APPLICATION_NAME,
+    WINDOW_SIZE,
+    GRAPH_HEIGHT,
+    RAW_VALUE_BOX_STYLE,
+    COMBOBOX_STYLE
 )
 
 
-
-#- Defines -----------------------------------------------------------------------------------------
-
-BACKGROUND_COLOR: str = "#101e15"
-APPLICATION_NAME: str = "Gesture Tracker v0.0.1"
-
-BUTTON_STYLE: str = """
-    QPushButton {
-        background-color: #112719;
-        border: 2px solid #0b1e14;
-        border-radius: 5px;
-        padding: 5% 10%;
-        color: #7d8b94;
-    }
-    QPushButton:pressed {
-        background-color: black;
-    }
-"""
-
 #- Window Class ------------------------------------------------------------------------------------
-
-def new_color() -> ( int, int, int ):
-    return ( randint( 0, 255 ), randint( 60, 255 ), randint( 0, 200 ) )
 
 
 class LiveGraph( QWidget ):
+
+    from .helper import create_button
 
     def __init__( self ) -> None:
         super().__init__()
 
         self.setWindowTitle( APPLICATION_NAME )
-        self.resize( 1200, 800 )
+        self.resize( WINDOW_SIZE["width"], WINDOW_SIZE["height"] )
         self.setStyleSheet( f"background-color: {BACKGROUND_COLOR};" )
 
         self.layout = QVBoxLayout()
@@ -62,33 +55,17 @@ class LiveGraph( QWidget ):
 
         button_layout = QHBoxLayout()
 
-        self.SaveButton = QPushButton( "Save" )
-        self.SaveButton.clicked.connect( self.button_save )
-        self.SaveButton.setStyleSheet( BUTTON_STYLE )
-        button_layout.addWidget( self.SaveButton )
+        self.RecordButton = self.create_button("Record (Start)", self.button_record)
+        self.SaveButton = self.create_button("Save", self.button_save)
+        self.DataViewButton = self.create_button("Zoom Latest", self.button_toggle_recent)
+        self.FreezeButton = self.create_button("Freeze", self.button_freeze)
+        self.ClearButton = self.create_button("Clear", self.button_clear_data)
 
-        self.RecordButton = QPushButton( "Record (Start)" )
-        self.RecordButton.clicked.connect( self.button_record )
-        self.RecordButton.setStyleSheet( BUTTON_STYLE )
         button_layout.addWidget( self.RecordButton )
-
-        button_layout.addItem(
-            QSpacerItem( 20, 20, QSizePolicy.Expanding, QSizePolicy.Preferred )
-        )
-
-        self.DataViewButton = QPushButton( "View Toggle" )
-        self.DataViewButton.clicked.connect( self.button_toggle_recent )
-        self.DataViewButton.setStyleSheet( BUTTON_STYLE )
+        button_layout.addWidget( self.SaveButton )
+        button_layout.addItem( spaced_element() )
         button_layout.addWidget( self.DataViewButton )
-
-        self.FreezeButton = QPushButton( "Freeze" )
-        self.FreezeButton.clicked.connect( self.button_freeze )
-        self.FreezeButton.setStyleSheet( BUTTON_STYLE )
         button_layout.addWidget( self.FreezeButton )
-
-        self.ClearButton = QPushButton( " Clear " )
-        self.ClearButton.clicked.connect( self.button_clear_data )
-        self.ClearButton.setStyleSheet( BUTTON_STYLE )
         button_layout.addWidget( self.ClearButton )
 
         self.layout.addLayout( button_layout )
@@ -99,7 +76,7 @@ class LiveGraph( QWidget ):
         self.plot_widget = pg.PlotWidget()
         self.plot_widget.setBackground( BACKGROUND_COLOR )
         self.layout.addWidget( self.plot_widget )
-        self.plot_widget.setFixedHeight( 250 )
+        self.plot_widget.setFixedHeight( GRAPH_HEIGHT )
 
         self.plot_widget.showGrid( x=True, y=True )
         self.plot_widget.setMouseEnabled( True, True )
@@ -113,9 +90,22 @@ class LiveGraph( QWidget ):
         self.legend_layout = QHBoxLayout()
         self.layout.addLayout( self.legend_layout )
 
-        self.legend_layout.addItem(
-            QSpacerItem( 20, 20, QSizePolicy.Expanding, QSizePolicy.Preferred )
-        )
+        self.connection_list = QComboBox()
+        self.connection_list.addItems( connected_ports() )
+        self.connection_list.setStyleSheet( COMBOBOX_STYLE )
+        self.connection_list.currentTextChanged.connect( self.print_selected_item )
+
+        ConnectionsRefreshButoon = self.create_button( "Refresh", self.button_refresh_connections )
+
+        self.baud_rate_list = QComboBox()
+        self.baud_rate_list.addItems( baud_rates() )
+        self.baud_rate_list.setStyleSheet( COMBOBOX_STYLE )
+        self.baud_rate_list.currentTextChanged.connect( self.print_selected_item )
+
+        self.legend_layout.addWidget( ConnectionsRefreshButoon )
+        self.legend_layout.addWidget( self.connection_list )
+        self.legend_layout.addWidget( self.baud_rate_list )
+        self.legend_layout.addItem( spaced_element() )
 
 
         #- Raw Values ----------------------------------------------------------
@@ -127,14 +117,13 @@ class LiveGraph( QWidget ):
         self.scroll_area_layout = QVBoxLayout( self.scroll_area_content )
 
         self.data_display = QTextEdit()
-        self.data_display.setStyleSheet( "background-color: #121212; color: #7d8b94;" )
+        self.data_display.setStyleSheet( RAW_VALUE_BOX_STYLE )
         self.data_display.setReadOnly( True )
 
         self.scroll_area_layout.addWidget( self.data_display )
         self.scroll_area.setWidget( self.scroll_area_content )
 
         self.layout.addWidget( self.scroll_area )
-
 
 
     def update_plot( self ) -> None:
@@ -182,7 +171,8 @@ class LiveGraph( QWidget ):
                     f"background-color: rgb({colors[0]}, {colors[1]}, {colors[2]});"
                 )
 
-                text_label = QLabel( f"index {i+1}" )
+                text_label = QLabel( f"i{i+1}" )
+                text_label.setStyleSheet( f"color: {FONT_COLOR}" )
 
                 h_layout = QHBoxLayout()
                 h_layout.addWidget(square)
@@ -197,16 +187,19 @@ class LiveGraph( QWidget ):
 
 
     def button_toggle_recent( self ) -> None:
-        view_button_options = [ "View Latest", "View All" ]
+        view_button_options = [ "Zoom Latest", "View All" ]
         self.toggle_recent = 0 - 10 - self.toggle_recent
         self.DataViewButton.setText( view_button_options[self.toggle_recent % 11] )
         self.update_plot()
 
 
     def button_clear_data( self ) -> None:
-        self.reading_source = []
         self.counter = [0]
         self.toggle_recent = 0
+
+        for line in self.reading_source:
+            line["reading"] = [line["reading"][-1]]
+
         self.data_display.clear()
         self.update_plot()
 
@@ -218,11 +211,38 @@ class LiveGraph( QWidget ):
 
 
     def button_save( self ) -> None:
-        pass
+        # Open file dialog to select save location
+        options = QFileDialog.Options()
+        file_path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Save File",
+            "",
+            "Text Files (*.txt);;All Files (*)",
+            options=options
+        )
+
+        if file_path:
+            with open( file_path, 'w' ) as file:
+                file.write( self.data_display.toPlainText() )
+
+        msg_box = QMessageBox( self )
+        msg_box.setIcon( QMessageBox.NoIcon )
+        msg_box.setWindowTitle( "Success" )
+        msg_box.setText( "File saved successfully!" )
+        msg_box.exec_()
 
 
     def button_record( self ) -> None:
         current_text = self.RecordButton.text()
         new_text = "Record (Stop)" if current_text == "Record (Start)" else "Record (Start)"
         self.RecordButton.setText(new_text)
+
+
+    def button_refresh_connections( self ) -> None:
+        self.connection_list.clear()
+        self.connection_list.addItems( connected_ports() )
+
+
+    def print_selected_item( self, text: str ) -> None:
+        print( f'Selected item: {text}' )
 
