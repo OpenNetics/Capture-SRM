@@ -4,6 +4,6 @@
 **/.DS_Store
 **/todo
 
-.pyenv/
+.venv/
 __pycache__/
 
