@@ -1,18 +1,20 @@
 
-# window/helper.py
+# utils/ui.py
 
 #- Imports -----------------------------------------------------------------------------------------
 
-from random import randint
+from typing import Tuple, Any, Callable
 
 from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
+    QBoxLayout,
+    QHBoxLayout,
+    QVBoxLayout,
     QMessageBox,
     QPushButton,
     QSpacerItem,
     QSizePolicy,
-    QHBoxLayout,
 )
 
 from .style import (
@@ -23,22 +25,25 @@ from .style import (
 
 #- Lib ---------------------------------------------------------------------------------------------
 
-def new_color() -> (int, int, int):
+def new_color() -> Tuple[int, int, int]:
+    from random import randint
     return (randint(0, 255), randint(60, 255), randint(0, 200))
 
 
-def spaced_element(layout) -> None:
+def spaced_element(layout: QHBoxLayout) -> None:
     spacer = QSpacerItem(20, 20, QSizePolicy.Expanding, QSizePolicy.Preferred)
     layout.addItem(spacer)
 
 
-def blank_line(layout: QHBoxLayout) -> None:
+def blank_line(layout: QVBoxLayout) -> None:
     line = QLabel()
     line.setFixedHeight(1)
     layout.addWidget(line)
 
 
-def labelled_text_widget(title: str, value: str, parent_layout: QHBoxLayout) -> QLineEdit:
+def labelled_text_widget(
+    title: str, value: str, placeholder: str, parent_layout: QBoxLayout
+) -> QLineEdit:
     layout = QHBoxLayout()
 
     text_label = QLabel(title)
@@ -47,6 +52,7 @@ def labelled_text_widget(title: str, value: str, parent_layout: QHBoxLayout) -> 
     layout.addWidget(text_label)
 
     text_input = QLineEdit()
+    text_input.setPlaceholderText(placeholder)
     text_input.setText(value)
     text_input.setStyleSheet(TEXT_BODY)
     layout.addWidget(text_input)
@@ -55,16 +61,20 @@ def labelled_text_widget(title: str, value: str, parent_layout: QHBoxLayout) -> 
     return text_input
 
 
-def create_button(text: str, callback: callable) -> QPushButton:
+def create_button(
+        text: str, callback: Callable[..., None], *cb_args: Any, **cb_kwargs: Any
+    ) -> QPushButton:
+
     button = QPushButton(text)
     button.setStyleSheet(BUTTON_STYLE)
-    button.clicked.connect(callback)
 
+    button.clicked.connect(lambda checked=False: callback(*cb_args, **cb_kwargs))
     return button
 
 
-def alert_box(window, status: str, message: str) -> None:
-    msg_box = QMessageBox(window)
+def alert_box(status: str, message: str) -> None:
+    print(f"[{status}] {message}")
+    msg_box = QMessageBox()
     msg_box.setIcon(QMessageBox.NoIcon)
     msg_box.setWindowTitle(status)
     msg_box.setText(message)

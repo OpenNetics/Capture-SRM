@@ -4,35 +4,39 @@
 #- Imports -----------------------------------------------------------------------------------------
 
 from dataclasses import dataclass
-from typing import Callable, Dict, List, Optional
+from typing import Callable, Optional
 
+from redwrenlib.utils import defaults
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtWidgets import (
-    QDialog, QWidget,
+    QDialog, QWidget, QFrame,
     QCheckBox, QFileDialog, QLabel, QLineEdit,
-    QVBoxLayout, QHBoxLayout,
+    QVBoxLayout, QHBoxLayout, QScrollArea,
     QSizePolicy,
 )
 
-from src.utils.extra import file_name_path, datestring
-from src.utils.style import TEXT_HEAD
-from src.utils.typing import (
-    TAB1,
-    LABEL_RANDOM_STATE, LABEL_N_COMPONENTS, LABEL_THRESHOLD,
-    GestureInput, ModelParameters
+from utils.extra import file_name_path, datestring
+from utils.style import (
+    SCROLL_HEIGHT,
+    LABEL_HEAD_STYLE, SCROLL_BAR_STYLE, TEXT_BOX_STYLE
 )
-from src.utils.ui import (
-    spacedv, blank_line,
-    create_button, LabelledText,
+from utils.typing import (
+    LABEL_RANDOM_STATE, LABEL_N_COMPONENTS, LABEL_THRESHOLD,
+    GestureInput, ModelParameters, Tab
+)
+from utils.ui import (
+    spacedv, blank_line, create_button
 )
 
+from .labelled_text import LabelledText
 from .checks import (
     check_empty_string,
     check_string_numeric,
 )
 
-#- Local Datatypes ---------------------------------------------------------------------------------
+
+#- Local Defines -----------------------------------------------------------------------------------
 
 @dataclass
 class ModelParametersLabels:
@@ -40,6 +44,7 @@ class ModelParametersLabels:
     threshold: LabelledText
     n_components: LabelledText
     random_state: LabelledText
+    whitespace: QLabel
 
 
 #- Tab Class ---------------------------------------------------------------------------------------
@@ -52,8 +57,8 @@ class Tab1:
             self,
             parent: QDialog,
             parent_layout: QWidget,
-            input_names: List[str],
-            submit: Callable[[int], None],
+            input_names: tuple[str, ...],
+            submit: Callable[[Tab], None],
             cancel: Callable[[], None]
         ) -> None:
 
@@ -61,10 +66,11 @@ class Tab1:
         # class vars with their init values
         #========================================
         self._parent = parent
-        self._submit: Callable[[int], None] = submit
-        self._cancel: Callable[[], None] = cancel
-        self._input_names: List[str] = input_names
-        self._params_labels: Dict[str, ModelParametersLabels] = {}
+        self._submit = submit
+        self._cancel = cancel
+        self._input_names = input_names
+
+        self._params_labels: dict[str, ModelParametersLabels] = {}
 
         #========================================
         # master Layout
@@ -91,14 +97,15 @@ class Tab1:
         #========================================
         file_name_layout = QHBoxLayout()
 
-        # Text Box for manual path
+        # text box for manual path
         self._gesture_file = QLineEdit(self._parent)
         self._gesture_file.setPlaceholderText("Gesture Name")
         self._gesture_file.setToolTip("Path to save gesture file to.")
+        self._gesture_file.setStyleSheet(TEXT_BOX_STYLE)
         self._gesture_file.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         file_name_layout.addWidget(self._gesture_file, 1)
 
-        # Brown button to select path interactively using OS's file manager
+        # browse button to select path interactively using OS's file manager
         browse_button = create_button(
             "Browse", "Path to save gesture file to.", self._init_input_filepath)
 
@@ -113,6 +120,7 @@ class Tab1:
         self._repeats_input = QLineEdit(self._parent)
         self._repeats_input.setToolTip("Number of times to repeat the gesture recording.")
         self._repeats_input.setPlaceholderText("Repeats (integer)")
+        self._repeats_input.setStyleSheet(TEXT_BOX_STYLE)
         self._layout.addWidget(self._repeats_input)
 
 
@@ -124,45 +132,78 @@ class Tab1:
             options = QFileDialog.Options()
         )
 
-        # Add selected file path as file text box label
+        # add selected file path as file text box label
         if file_path: self._gesture_file.setText(file_path)
 
 
     # Build sensor selection checkboxes for available input names.
     def _init_checkboxes(self) -> None:
+        #========================================
+        # section heading
+        #========================================
         blank_line(self._layout)
         text_label = QLabel("Select Sensors")
-        text_label.setStyleSheet(TEXT_HEAD)
+        text_label.setStyleSheet(LABEL_HEAD_STYLE)
         self._layout.addWidget(text_label)
+
+        #========================================
+        # scroll area
+        #========================================
+        scroll_area = QScrollArea()
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setFrameStyle(QFrame.NoFrame)
+        scroll_area.setMinimumHeight(SCROLL_HEIGHT)
+        scroll_area.setStyleSheet(SCROLL_BAR_STYLE)
+
+        label_frame = QFrame(scroll_area)
+        label_layout = QVBoxLayout(label_frame)
+        scroll_area.setWidget(label_frame)
+
+        self._layout.addWidget(scroll_area)
 
         #========================================
         # sensor select checkboxes
         #========================================
-        self._sensor_checkboxes: List[QCheckBox] = []
         for name in self._input_names:
-            # The checkbox itself
+            # the checkbox itself
             checkbox = QCheckBox(name, self._parent)
             checkbox.stateChanged.connect(
                 lambda state, name=name: self._toggle_model_parameters(state, name)
             )
+            label_layout.addWidget(checkbox)
 
-            self._sensor_checkboxes.append(checkbox)
-            self._layout.addWidget(checkbox)
+            # whitespace under the list before the next checkbox
+            space_label = QLabel("")
+            space_label.setVisible(False)
+            space_label.setFixedHeight(1)
 
-            # Checkbox's parameters
-            # Hidden by default, are visible when the checkbox is selected
+            # checkbox's parameters
+            # hidden by default, are visible when the checkbox is selected
+            params_holder = QHBoxLayout() # hold all parameter LabelledTexts in horizontal group
             self._params_labels[name] = ModelParametersLabels(
-                random_state=LabelledText(LABEL_RANDOM_STATE, "42",
-                    "integer in the range [0, 4294967295]", self._layout, visible=False),
-
-                n_components=LabelledText(LABEL_N_COMPONENTS, "2",
-                    "positive integer", self._layout, visible=False),
-
-                threshold=LabelledText(LABEL_THRESHOLD, "-10",
-                    "", self._layout, visible=False),
-
                 checkbox=checkbox,
+
+                threshold=LabelledText(
+                    LABEL_THRESHOLD, str(defaults.MODEL_THRESHOLD),
+                    "", params_holder, visible=False
+                ),
+
+                random_state=LabelledText(
+                    LABEL_RANDOM_STATE, str(defaults.MODEL_RANDOM_STATE),
+                    "integer in the range [0, 4294967295]", params_holder, visible=False
+                ),
+
+                n_components=LabelledText(
+                    LABEL_N_COMPONENTS, str(defaults.MODEL_N_COMPONENTS),
+                    "positive integer", params_holder, visible=False
+                ),
+
+                whitespace = space_label
             )
+            label_layout.addLayout(params_holder)
+            label_layout.addWidget(space_label)
+
+        spacedv(label_layout)
 
 
     # Create Cancel / Continue buttons and wire them to actions.
@@ -189,6 +230,7 @@ class Tab1:
         self._params_labels[label].threshold.visibility(visible)
         self._params_labels[label].n_components.visibility(visible)
         self._params_labels[label].random_state.visibility(visible)
+        self._params_labels[label].whitespace.setVisible(visible)
 
 
     # Validate inputs, assemble GestureInput dataclass and submit tab result.
@@ -212,7 +254,8 @@ class Tab1:
         #========================================
         # checked checkboxes and their values
         #========================================
-        selected_sensors_models_parameters: Dict[int, ModelParameters] = {}
+        source_ids: list[int] = []
+        params: list[ModelParameters] = []
 
         # Break if any model parameter value isn't valid
         for i, label in enumerate(self._params_labels.keys()):
@@ -240,22 +283,21 @@ class Tab1:
             if n_components is None: return None
 
             # add to the dictionary with the index of the sensor/source as key
-            selected_sensors_models_parameters[i] = ModelParameters(
-                random_state=random_state,
-                threshold=threshold,
-                n_components=n_components
-            )
+            source_ids.append(i)
+            params.append(ModelParameters(threshold, random_state, n_components))
 
         #========================================
         # return type, self._values, generated when all values are valid
         #========================================
         self._values = GestureInput(
-            filename=name,
-            repeats=repeats,
-            parameters=selected_sensors_models_parameters
+            filename = name,
+            repeats  = repeats,
+            parameters = tuple(params),
+            source_ids = tuple(source_ids),
+            file_sources = tuple(self._input_names[i] for i in source_ids)
         )
 
-        self._submit(TAB1) # close the window with success return
+        self._submit(Tab.CREATE) # close the window with success return
 
 
     #- Public Calls --------------------------------------------------------------------------------
