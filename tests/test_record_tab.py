@@ -1,0 +1,86 @@
+"""
+Copyright (c) 2025 Apache-2.0 license
+
+@file
+@author Utkarsh Ranjan
+@brief  Tests for the Record tab of the gesture dialog
+"""
+
+import pytest
+
+
+@pytest.fixture
+def asked(qapp, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+
+    questions = []
+
+    def answer(*args):
+        questions.append(args[2])
+        return QMessageBox.No
+
+    monkeypatch.setattr(QMessageBox, "question", answer)
+    return questions
+
+
+@pytest.fixture
+def record_tab(qapp):
+    from capture_srm.window.gesture_dialog import GestureDialog
+
+    dialog = GestureDialog(())
+    dialog.tab1._repeats_input.setText("3")
+    return dialog.tab1
+
+
+def test_a_new_file_is_not_asked_about(asked, record_tab, tmp_path):
+    record_tab._gesture_file.setText(str(tmp_path / "swipe.ges"))
+    record_tab._finish()
+
+    assert asked == []
+    assert record_tab.get_inputs().filename == str(tmp_path / "swipe.ges")
+
+
+def test_a_typed_existing_file_is_kept_when_declined(asked, record_tab, tmp_path):
+    existing = tmp_path / "swipe.ges"
+    existing.write_bytes(b"recorded")
+
+    record_tab._gesture_file.setText(str(existing))
+    record_tab._finish()
+
+    assert len(asked) == 1
+    assert record_tab.get_inputs() is None
+    assert existing.read_bytes() == b"recorded"
+
+
+def test_a_file_confirmed_in_the_save_dialog_is_not_asked_twice(asked, record_tab, tmp_path):
+    existing = tmp_path / "swipe.ges"
+    existing.write_bytes(b"recorded")
+
+    record_tab._gesture_file.setText(str(existing))
+    record_tab._replace_confirmed = str(existing)
+    record_tab._finish()
+
+    assert asked == []
+    assert record_tab.get_inputs() is not None
+
+
+def test_a_replace_agreed_to_is_not_asked_again(qapp, record_tab, monkeypatch, tmp_path):
+    import capture_srm.window.checks as checks
+    from PySide6.QtWidgets import QMessageBox
+
+    questions = []
+    monkeypatch.setattr(
+        QMessageBox, "question", lambda *args: questions.append(args) or QMessageBox.Yes
+    )
+    monkeypatch.setattr(checks, "alert_box", lambda title, message: None)
+    existing = tmp_path / "swipe.ges"
+    existing.write_bytes(b"recorded")
+    record_tab._gesture_file.setText(str(existing))
+
+    record_tab._repeats_input.setText("none")
+    record_tab._finish()
+    record_tab._repeats_input.setText("3")
+    record_tab._finish()
+
+    assert len(questions) == 1
+    assert record_tab.get_inputs() is not None

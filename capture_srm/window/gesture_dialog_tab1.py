@@ -42,6 +42,7 @@ from capture_srm.utils.ui import spacedv, blank_line, create_button
 from .labelled_text import LabelledText
 from .checks import (
     check_empty_string,
+    check_overwrite,
     check_string_numeric,
 )
 
@@ -82,6 +83,7 @@ class Tab1:
         self._input_names = input_names
 
         self._params_labels: dict[str, ModelParametersLabels] = {}
+        self._replace_confirmed: Optional[str] = None
 
         # ========================================
         # master Layout
@@ -148,6 +150,7 @@ class Tab1:
         # add selected file path as file text box label
         if file_path:
             self._gesture_file.setText(file_path)
+            self._replace_confirmed = file_name_path(file_path)  # the save dialog already asked
 
     # Build sensor selection checkboxes for available input names.
     def _init_checkboxes(self) -> None:
@@ -306,6 +309,12 @@ class Tab1:
             # add to the dictionary with the index of the sensor/source as key
             source_ids.append(i)
             params.append(ModelParameters(threshold, random_state, n_components))
+
+        # asked last, so a field that fails afterwards cannot make it ask twice
+        if name != self._replace_confirmed:
+            if not check_overwrite(name):
+                return None
+            self._replace_confirmed = name
 
         # ========================================
         # return type, self._values, generated when all values are valid

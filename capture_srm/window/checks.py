@@ -2,7 +2,10 @@
 
 # - Imports -----------------------------------------------------------------------------------------
 
+import os
 from typing import List, Optional, TypeVar, Type
+
+from PySide6.QtWidgets import QMessageBox
 
 from capture_srm.utils.ui import alert_box
 
@@ -53,3 +56,18 @@ def check_sources_name(sources: List[str]) -> bool:
         alert_box("Error", "Make sure all sources have unique names")
 
     return result
+
+
+# Ask before replacing an existing file; returns True when the path is free or the user agrees.
+def check_overwrite(path: str) -> bool:
+    if not os.path.exists(path):
+        return True
+
+    answer = QMessageBox.question(
+        None,
+        "Replace File",
+        f"{path} already exists. Replace it? The gesture saved there will be lost.",
+        QMessageBox.Yes | QMessageBox.No,
+        QMessageBox.No,
+    )
+    return answer == QMessageBox.Yes
