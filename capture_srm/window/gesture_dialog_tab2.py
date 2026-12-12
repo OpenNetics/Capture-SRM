@@ -36,6 +36,8 @@ from capture_srm.utils.typing import (
     LABEL_RANDOM_STATE,
     LABEL_N_COMPONENTS,
     LABEL_THRESHOLD,
+    RANDOM_STATE_MIN,
+    RANDOM_STATE_MAX,
     GestureInput,
     ModelParameters,
     Tab,
@@ -252,7 +254,7 @@ class Tab2:
                 random_state=LabelledText(
                     LABEL_RANDOM_STATE,
                     str(read_data[model_name].random_state),
-                    "integer in the range [0, 4294967295]",
+                    f"integer in the range [{RANDOM_STATE_MIN}, {RANDOM_STATE_MAX}]",
                     params_holder,
                     visible=False,
                 ),
@@ -315,10 +317,11 @@ class Tab2:
 
             random_state = check_string_numeric(
                 self._drop_boxes[label].random_state.text(),
-                f"[{label}] Random State: Enter integer value in the valid range",
+                f"[{label}] Random State: "
+                f"Enter an integer from {RANDOM_STATE_MIN} to {RANDOM_STATE_MAX}.",
                 int,
-                0,
-                4294967295,
+                RANDOM_STATE_MIN,
+                RANDOM_STATE_MAX,
             )
             if random_state is None:
                 return None
