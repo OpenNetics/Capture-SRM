@@ -29,5 +29,6 @@ release:
 	rm -rf dist
 	uv build --no-create-gitignore --out-dir dist
 	uv run --locked python -m nuitka --mode=onefile --python-flag=-m \
+		--enable-plugin=pyside6 --assume-yes-for-downloads \
 		--output-dir=build/nuitka --output-filename=$(BINARY) $(PACKAGE)
 	cp build/nuitka/$(BINARY) dist/
