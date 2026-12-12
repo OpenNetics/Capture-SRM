@@ -37,7 +37,7 @@ class Talk:
     # Sets the serial port and restarts the connection if valid.
     @port.setter
     def port(self, port: str) -> None:
-        self._cleanup()  # safely close the existing connection
+        self.stop()  # end the reader before its port closes
 
         if port in all_ports():
             self._port = port
@@ -54,7 +54,7 @@ class Talk:
     # Sets the baudrate and restarts the connection if valid.
     @baudrate.setter
     def baudrate(self, rate: str) -> None:
-        self._cleanup()
+        self.stop()
 
         if rate in BAUDRATES:
             self._baudrate = int(rate)
@@ -82,17 +82,19 @@ class Talk:
 
                     else:
                         data_buffer.append(b)
-                        self.signals.single_received.emit(bytes([b]).decode("ascii"))
+                        self.signals.single_received.emit(
+                            bytes([b]).decode("ascii", errors="replace")
+                        )
 
                 else:
                     continue  # read timed out; allow loop to check _running
 
-            except Exception as e:
-                # alert(e) # uncomment to debug
-
-                # ignore the error: otherwise prints logs for if invalid baudrate is selected among
-                # other errors
-                pass
+            except (serial.SerialException, OSError) as e:
+                if self._running:
+                    self._running = False
+                    self._port = ""
+                    self.signals.disconnected.emit(str(e))
+                break
 
         self._cleanup()
 
@@ -108,14 +110,8 @@ class Talk:
 
             self._serial_connection = None
 
-    # Stops the current read loop and restarts the connection with updated settings.
+    # Restarts the connection with updated settings; the setters stop the old one first.
     def _restart_connection(self):
-        # stop read loop and wait
-        self._running = False
-        if self._thread:
-            self._thread.join(timeout=1.0)
-
-        # start the system again
         self.start()
 
     # - Public Methods ------------------------------------------------------------------------------
