@@ -68,3 +68,19 @@ def test_a_failed_training_keeps_the_old_file(tmp_path):
 
     assert target.read_bytes() == b"recorded earlier"
     assert list(tmp_path.iterdir()) == [target]
+
+
+def test_each_sensor_keeps_only_its_own_models(tmp_path):
+    first = tmp_path / "first.ges"
+    second = tmp_path / "second.ges"
+    params = (ModelParameters(), ModelParameters())
+
+    two_sensors = [recorded_runs("source1", 3, 40), recorded_runs("source2", 2, 40)]
+
+    _single_thread_create(str(first), two_sensors, params, lambda *result: None)
+    _single_thread_create(
+        str(second), [recorded_runs("source1", 4, 40)], params[:1], lambda *result: None
+    )
+
+    assert saved_models(first) == {"source1": 3, "source2": 2}
+    assert saved_models(second) == {"source1": 4}

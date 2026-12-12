@@ -11,7 +11,7 @@ import numpy as np
 from numpy.typing import NDArray
 from sklearn.mixture import GaussianMixture
 from opennetics.file import GestureFile
-from opennetics.typing import float3d_t
+from opennetics.typing import SensorData, float3d_t
 
 from capture_srm.utils.typing import model_parameters_t, sensor_values_t
 
@@ -48,6 +48,9 @@ def _single_thread_create(
         for i, r in enumerate(readings):
             model = _create_model(r.values, mp[i].random_state, mp[i].n_components)
 
+            # opennetics' SensorData.models is one list shared by every instance, so give each its own
+            sensor = gesture_file.gesture_data.setdefault(r.label, SensorData())
+            sensor.models = []
             gesture_file.append_reading(r.label, model)
             gesture_file.set_parameters(
                 label=r.label,
