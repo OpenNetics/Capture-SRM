@@ -25,3 +25,5 @@ dist/
 *.eggs
 .installed.cfg
 
+# personal notes
+**/todo
