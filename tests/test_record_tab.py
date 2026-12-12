@@ -27,8 +27,9 @@ def asked(qapp, monkeypatch):
 def record_tab(qapp):
     from capture_srm.window.gesture_dialog import GestureDialog
 
-    dialog = GestureDialog(())
+    dialog = GestureDialog(("source1",))
     dialog.tab1._repeats_input.setText("3")
+    dialog.tab1._params_labels["source1"].checkbox.setChecked(True)
     return dialog.tab1
 
 
@@ -96,4 +97,18 @@ def test_an_empty_name_is_refused(asked, record_tab, monkeypatch):
     record_tab._finish()
 
     assert errors == ["Gesture Name: Missing title."]
+    assert record_tab.get_inputs() is None
+
+
+def test_recording_with_no_sensor_ticked_is_refused(asked, record_tab, monkeypatch, tmp_path):
+    import capture_srm.window.gesture_dialog_tab1 as tab1
+
+    errors = []
+    monkeypatch.setattr(tab1, "alert_box", lambda title, message: errors.append(message))
+    record_tab._params_labels["source1"].checkbox.setChecked(False)
+    record_tab._gesture_file.setText(str(tmp_path / "swipe.ges"))
+
+    record_tab._finish()
+
+    assert errors == ["Select Sensors: Tick at least one sensor to record."]
     assert record_tab.get_inputs() is None

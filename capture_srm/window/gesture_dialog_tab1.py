@@ -37,7 +37,7 @@ from capture_srm.utils.typing import (
     ModelParameters,
     Tab,
 )
-from capture_srm.utils.ui import spacedv, blank_line, create_button
+from capture_srm.utils.ui import alert_box, spacedv, blank_line, create_button
 
 from .labelled_text import LabelledText
 from .checks import (
@@ -311,6 +311,10 @@ class Tab1:
             # add to the dictionary with the index of the sensor/source as key
             source_ids.append(i)
             params.append(ModelParameters(threshold, random_state, n_components))
+
+        if not source_ids:
+            alert_box("Error", "Select Sensors: Tick at least one sensor to record.")
+            return None
 
         # asked last, so a field that fails afterwards cannot make it ask twice
         if name != self._replace_confirmed:
