@@ -68,3 +68,10 @@ def test_create_goes_on_to_record(window):
     with pytest.raises(window.RecordingStarted):
         window._button_gesture()
     assert window.recordings
+
+
+def test_a_failed_training_is_shown_in_the_window(qapp, window):
+    window._training.finished.emit("swipe.ges", "n_components=50 must be <= n_samples=10")
+    qapp.processEvents()
+
+    assert window.shown == ["Gesture Not Saved"]

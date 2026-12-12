@@ -50,6 +50,7 @@ from .gesture_dialog import GestureDialog
 from .record_inputs import RecordInputs
 from .graphline import GraphLine
 from .checks import check_sources_name
+from .training_signal import TrainingSignals
 
 
 # - Window Class ------------------------------------------------------------------------------------
@@ -90,6 +91,9 @@ class GestureTracker(QWidget):
         self._talk.signals.line_received.connect(self._add_data)
         self._talk.signals.single_received.connect(self._add_to_raw)
         self._talk.signals.disconnected.connect(self._link_lost)
+
+        self._training = TrainingSignals()
+        self._training.finished.connect(self._training_done)
 
         # ========================================
         # initialise the system
@@ -440,7 +444,12 @@ class GestureTracker(QWidget):
 
             analyse_data.append(source_info)
 
-        analyse_method(dialog_inputs.filename, analyse_data, dialog_inputs.parameters)
+        analyse_method(
+            dialog_inputs.filename,
+            analyse_data,
+            dialog_inputs.parameters,
+            self._training.finished.emit,
+        )
 
     # - Add data ------------------------------------------------------------------------------------
 
@@ -498,6 +507,19 @@ class GestureTracker(QWidget):
         else:
             self._print_time = False
             self._data_display.insertPlainText(data)
+
+    # Tell the user whether the gesture they recorded was saved.
+    @Slot(str, str)
+    def _training_done(self, name: str, error: str) -> None:
+        if error:
+            alert_box("Gesture Not Saved", f"{name} was not saved: {error}")
+            return
+
+        msg_box = QMessageBox(self)
+        msg_box.setIcon(QMessageBox.NoIcon)
+        msg_box.setWindowTitle("Gesture Saved")
+        msg_box.setText(f"Saved {name}")
+        msg_box.exec()
 
     # Tell the user the board went away and clear the port so it can be picked again.
     @Slot(str)

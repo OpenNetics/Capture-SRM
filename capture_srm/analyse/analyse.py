@@ -2,7 +2,10 @@
 
 # - Imports -----------------------------------------------------------------------------------------
 
+import logging
+import os
 from threading import Thread
+from typing import Callable
 
 import numpy as np
 from numpy.typing import NDArray
@@ -12,6 +15,10 @@ from opennetics.typing import float3d_t
 
 from capture_srm.utils.typing import model_parameters_t, sensor_values_t
 
+LOG = logging.getLogger(__name__)
+
+# called from the training thread with the gesture's path and the error, empty when it was saved
+on_done_t = Callable[[str, str], None]
 
 # - Private Methods ---------------------------------------------------------------------------------
 
@@ -30,29 +37,44 @@ def _create_model(data: float3d_t, random_state: int, n_components: int) -> list
     return gmm_models
 
 
-def _single_thread_create(name: str, readings: sensor_values_t, mp: model_parameters_t) -> None:
-    gesture_file: GestureFile = GestureFile(name)
+def _single_thread_create(
+    name: str, readings: sensor_values_t, mp: model_parameters_t, on_done: on_done_t
+) -> None:
+    # written beside the target and moved over it at the end, so a failure leaves any old file intact
+    partial = name + ".part"
+    gesture_file: GestureFile = GestureFile(partial)
 
-    if not (gesture_file.create()):
-        # failed to create gesture file
+    try:
+        for i, r in enumerate(readings):
+            model = _create_model(r.values, mp[i].random_state, mp[i].n_components)
+
+            gesture_file.append_reading(r.label, model)
+            gesture_file.set_parameters(
+                label=r.label,
+                n_components=mp[i].n_components,
+                random_state=mp[i].random_state,
+                threshold=mp[i].threshold,
+            )
+
+        if not (gesture_file.create() and gesture_file.write()):
+            raise OSError(f"could not write {partial}")
+
+        os.replace(partial, name)
+
+    except Exception as error:
+        LOG.exception("Gesture '%s' was not saved", name)
+        if os.path.exists(partial):
+            os.remove(partial)
+        on_done(name, str(error) or type(error).__name__)
         return
 
-    for i, r in enumerate(readings):
-        model = _create_model(r.values, mp[i].random_state, mp[i].n_components)
-
-        gesture_file.append_reading(r.label, model)
-        gesture_file.set_parameters(
-            label=r.label,
-            n_components=mp[i].n_components,
-            random_state=mp[i].random_state,
-            threshold=mp[i].threshold,
-        )
-
-    gesture_file.write()
-    print(f"Gesture '{name}' analysis complete.")
+    LOG.info("Gesture '%s' analysis complete.", name)
+    on_done(name, "")
 
 
-def _single_thread_update(name: str, readings: sensor_values_t, mp: model_parameters_t) -> None:
+def _single_thread_update(
+    name: str, readings: sensor_values_t, mp: model_parameters_t, on_done: on_done_t
+) -> None:
     pass
 
 
@@ -60,26 +82,16 @@ def _single_thread_update(name: str, readings: sensor_values_t, mp: model_parame
 
 
 # Analyse data and create a new file with it.
-def analyse_create(name: str, readings: sensor_values_t, mp: model_parameters_t) -> None:
-    single_thread = Thread(
-        target=_single_thread_create,
-        args=(
-            name,
-            readings,
-            mp,
-        ),
-    )
+def analyse_create(
+    name: str, readings: sensor_values_t, mp: model_parameters_t, on_done: on_done_t
+) -> None:
+    single_thread = Thread(target=_single_thread_create, args=(name, readings, mp, on_done))
     single_thread.start()
 
 
 # Analyse data and write it to an existing file.
-def analyse_update(name: str, readings: sensor_values_t, mp: model_parameters_t) -> None:
-    single_thread = Thread(
-        target=_single_thread_update,
-        args=(
-            name,
-            readings,
-            mp,
-        ),
-    )
+def analyse_update(
+    name: str, readings: sensor_values_t, mp: model_parameters_t, on_done: on_done_t
+) -> None:
+    single_thread = Thread(target=_single_thread_update, args=(name, readings, mp, on_done))
     single_thread.start()
