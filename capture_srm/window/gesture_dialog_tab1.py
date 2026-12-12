@@ -253,10 +253,12 @@ class Tab1:
         # ========================================
         # ensure gesture filename is valid path
         # ========================================
-        name = file_name_path(self._gesture_file.text())
-        error = check_empty_string(name, "Gesture Name: Missing title.")
+        typed_name = self._gesture_file.text().strip()
+        error = check_empty_string(typed_name, "Gesture Name: Missing title.")
         if error:
             return None
+
+        name = file_name_path(typed_name)
 
         # ========================================
         # ensure repeates count is a valid integer

@@ -84,3 +84,16 @@ def test_a_replace_agreed_to_is_not_asked_again(qapp, record_tab, monkeypatch, t
 
     assert len(questions) == 1
     assert record_tab.get_inputs() is not None
+
+
+def test_an_empty_name_is_refused(asked, record_tab, monkeypatch):
+    import capture_srm.window.checks as checks
+
+    errors = []
+    monkeypatch.setattr(checks, "alert_box", lambda title, message: errors.append(message))
+
+    record_tab._gesture_file.setText("  ")
+    record_tab._finish()
+
+    assert errors == ["Gesture Name: Missing title."]
+    assert record_tab.get_inputs() is None
