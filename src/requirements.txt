@@ -1,6 +1,0 @@
-numpy
-pyside6
-pyserial
-pyqtgraph
-opennetics
-scikit-learn
