@@ -11,3 +11,4 @@ from PySide6.QtCore import QObject, Signal
 class TalkSignals(QObject):
     line_received = Signal(str)
     single_received = Signal(str)
+    disconnected = Signal(str)

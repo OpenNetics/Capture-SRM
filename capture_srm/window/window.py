@@ -29,7 +29,7 @@ from opennetics.utils.debug import alert
 from capture_srm.analyse import analyse_create, analyse_update
 from capture_srm.serial import Talk, all_ports, BAUDRATES
 from capture_srm.utils.extra import datestring, parse_string_list
-from capture_srm.utils.ui import spacedh, create_button
+from capture_srm.utils.ui import alert_box, spacedh, create_button
 from capture_srm.utils.style import (
     APPLICATION_NAME,
     BACKGROUND_COLOR,
@@ -89,6 +89,7 @@ class GestureTracker(QWidget):
         self._talk = talk
         self._talk.signals.line_received.connect(self._add_data)
         self._talk.signals.single_received.connect(self._add_to_raw)
+        self._talk.signals.disconnected.connect(self._link_lost)
 
         # ========================================
         # initialise the system
@@ -215,6 +216,7 @@ class GestureTracker(QWidget):
             self._talk.baudrate = value
 
         self._baud_rate_list.currentTextChanged.connect(_set_baudrate)
+        _set_baudrate(self._baud_rate_list.currentText())
 
         spacedh(self._legend_layout)
 
@@ -487,6 +489,12 @@ class GestureTracker(QWidget):
         else:
             self._print_time = False
             self._data_display.insertPlainText(data)
+
+    # Tell the user the board went away and clear the port so it can be picked again.
+    @Slot(str)
+    def _link_lost(self, reason: str) -> None:
+        self._connection_list.setCurrentIndex(0)
+        alert_box("Disconnected", f"Lost the connection to the board: {reason}")
 
     # - Keyboard Shortcut Override ------------------------------------------------------------------
 
