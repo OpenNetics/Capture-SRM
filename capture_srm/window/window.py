@@ -215,6 +215,7 @@ class GestureTracker(QWidget):
             self._talk.baudrate = value
 
         self._baud_rate_list.currentTextChanged.connect(_set_baudrate)
+        _set_baudrate(self._baud_rate_list.currentText())
 
         spacedh(self._legend_layout)
 
