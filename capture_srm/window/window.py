@@ -302,7 +302,7 @@ class GestureTracker(QWidget):
         # delete the last timestamp
         elif action == RecordAction.DISCARD:
             self._records_stamps.pop()
-            self._plot_widget.setBackground(BACKGROUND_HIGHLIGHT_COLOR)
+            self._plot_widget.setBackground(BACKGROUND_COLOR)
 
         # reset the start point for the current timestamp to current counter value
         elif action == RecordAction.RESTART:
