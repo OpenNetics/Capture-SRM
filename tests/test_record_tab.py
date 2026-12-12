@@ -112,3 +112,22 @@ def test_recording_with_no_sensor_ticked_is_refused(asked, record_tab, monkeypat
 
     assert errors == ["Select Sensors: Tick at least one sensor to record."]
     assert record_tab.get_inputs() is None
+
+
+@pytest.mark.parametrize("random_state, accepted", [("1", False), ("2", True)])
+def test_random_state_must_be_one_opennetics_accepts(
+    asked, qapp, monkeypatch, tmp_path, random_state, accepted
+):
+    import capture_srm.window.checks as checks
+    from capture_srm.window.gesture_dialog import GestureDialog
+
+    monkeypatch.setattr(checks, "alert_box", lambda title, message: None)
+    tab = GestureDialog(("source1",)).tab1
+    tab._gesture_file.setText(str(tmp_path / "swipe.ges"))
+    tab._repeats_input.setText("3")
+    tab._params_labels["source1"].checkbox.setChecked(True)
+    tab._params_labels["source1"].random_state._text_input.setText(random_state)
+
+    tab._finish()
+
+    assert (tab.get_inputs() is not None) == accepted

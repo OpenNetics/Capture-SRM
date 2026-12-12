@@ -31,6 +31,10 @@ LABEL_RANDOM_STATE: str = "Random State"
 LABEL_N_COMPONENTS: str = "n Components"
 LABEL_THRESHOLD: str = "Threshold"
 
+# opennetics refuses a random state below 2 when it saves the gesture
+RANDOM_STATE_MIN: int = 2
+RANDOM_STATE_MAX: int = 4294967295
+
 
 # - Data Classes ------------------------------------------------------------------------------------
 
