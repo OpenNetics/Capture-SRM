@@ -2,7 +2,7 @@
 
 # - Imports -----------------------------------------------------------------------------------------
 
-from typing import List, Optional, Union, Tuple
+from typing import List, Optional, Tuple
 
 from PySide6.QtWidgets import (
     QDialog,
@@ -12,12 +12,7 @@ from PySide6.QtWidgets import (
 )
 
 from capture_srm.utils.style import BACKGROUND_COLOR
-from capture_srm.utils.typing import (
-    GestureInput,
-    GestureUpdater,
-    TAB1,
-    TAB2,
-)
+from capture_srm.utils.typing import GestureInput, Tab
 from .gesture_dialog_tab1 import Tab1
 from .gesture_dialog_tab2 import Tab2
 
@@ -39,7 +34,7 @@ class GestureDialog(QDialog):
         tab_widget = QTabWidget(self)
         tab_widget.setStyleSheet("QTabWidget::pane { border: none; }")
 
-        self.final_tab: int = 0
+        self.final_tab: Tab = Tab.NONE
 
         # Record Tab
         t1 = QWidget()
@@ -54,18 +49,18 @@ class GestureDialog(QDialog):
         self.layout.addWidget(tab_widget)
 
     # Return inputs from the selected tab, or None if no valid inputs were produced.
-    def get_inputs(self) -> Optional[Tuple[int, Union[GestureInput, GestureUpdater]]]:
-        if self.final_tab == TAB1:
+    def get_inputs(self) -> Optional[Tuple[Tab, GestureInput]]:
+        if self.final_tab == Tab.CREATE:
             result = self.tab1.get_inputs()
-            return (TAB1, result) if result is not None else None
+            return (Tab.CREATE, result) if result is not None else None
 
-        elif self.final_tab == TAB2:
+        elif self.final_tab == Tab.UPDATE:
             result = self.tab2.get_inputs()
-            return (TAB2, result) if result is not None else None
+            return (Tab.UPDATE, result) if result is not None else None
 
         return None
 
     # Record which tab produced the inputs and accept the dialog to close it.
-    def _submit(self, tab: int) -> None:
+    def _submit(self, tab: Tab) -> None:
         self.final_tab = tab
         self.accept()
