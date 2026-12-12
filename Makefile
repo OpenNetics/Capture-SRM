@@ -7,10 +7,16 @@ ifdef VERSION
 export SETUPTOOLS_SCM_PRETEND_VERSION := $(VERSION)
 endif
 
-# Nuitka builds only for the machine it runs on, so CI's dev container makes the Linux binary
-BINARY := capture-srm-linux-$(patsubst x86_64,x64,$(patsubst aarch64,arm64,$(shell uname -m)))
+# Nuitka builds only for the machine it runs on, so CI makes one binary per runner: Linux and macOS
+OS := $(patsubst Darwin,macos,$(patsubst Linux,linux,$(shell uname -s)))
+ARCH := $(patsubst x86_64,x64,$(patsubst aarch64,arm64,$(shell uname -m)))
+BINARY := capture-srm-$(OS)-$(ARCH)
 
-.PHONY: build format format-dry-run test release
+.PHONY: native-setup build format format-dry-run test release
+
+# the macOS runner has Homebrew and Xcode's clang; uv fetches Python itself
+native-setup:
+	command -v uv > /dev/null || brew install uv
 
 build:
 	uv sync --locked
