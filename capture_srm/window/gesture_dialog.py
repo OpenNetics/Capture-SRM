@@ -1,29 +1,32 @@
-
 # window/gesture_dialog.py
 
-#- Imports -----------------------------------------------------------------------------------------
+# - Imports -----------------------------------------------------------------------------------------
 
 from typing import List, Optional, Union, Tuple
 
 from PySide6.QtWidgets import (
-    QDialog, QWidget, QTabWidget,
+    QDialog,
+    QWidget,
+    QTabWidget,
     QVBoxLayout,
 )
 
 from capture_srm.utils.style import BACKGROUND_COLOR
-from capture_srm.utils.typing import(
-    GestureInput, GestureUpdater,
-    TAB1, TAB2,
+from capture_srm.utils.typing import (
+    GestureInput,
+    GestureUpdater,
+    TAB1,
+    TAB2,
 )
 from .gesture_dialog_tab1 import Tab1
 from .gesture_dialog_tab2 import Tab2
 
 
-#- Window Class ------------------------------------------------------------------------------------
+# - Window Class ------------------------------------------------------------------------------------
+
 
 # Modal dialog to choose between recording a new gesture or updating an existing one.
 class GestureDialog(QDialog):
-
     # Build dialog tabs and store inputs; submit() will accept the dialog with chosen tab.
     def __init__(self, input_names: List[str]) -> None:
         super().__init__()
@@ -50,7 +53,6 @@ class GestureDialog(QDialog):
 
         self.layout.addWidget(tab_widget)
 
-
     # Return inputs from the selected tab, or None if no valid inputs were produced.
     def get_inputs(self) -> Optional[Tuple[int, Union[GestureInput, GestureUpdater]]]:
         if self.final_tab == TAB1:
@@ -63,9 +65,7 @@ class GestureDialog(QDialog):
 
         return None
 
-
     # Record which tab produced the inputs and accept the dialog to close it.
     def _submit(self, tab: int) -> None:
         self.final_tab = tab
         self.accept()
-

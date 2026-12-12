@@ -1,27 +1,28 @@
-
 # window/labelled_text.py
 
-#- Imports -----------------------------------------------------------------------------------------
+# - Imports -----------------------------------------------------------------------------------------
 
 from PySide6.QtWidgets import (
-    QLabel, QLineEdit,
-    QBoxLayout, QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QBoxLayout,
+    QHBoxLayout,
 )
 
 from capture_srm.utils.style import (
-    TEXT_BOX_STYLE, LABEL_BODY_STYLE,
+    TEXT_BOX_STYLE,
+    LABEL_BODY_STYLE,
 )
 
 
-#- LabelledText class ------------------------------------------------------------------------------
+# - LabelledText class ------------------------------------------------------------------------------
+
 
 # Textfield with label next to it.
 class LabelledText:
-
     # Initialise LabelledText with a label and a textbox.
     def __init__(
-        self, title: str, value: str, tip: str, parent_layout: QBoxLayout,
-        visible: bool = True
+        self, title: str, value: str, tip: str, parent_layout: QBoxLayout, visible: bool = True
     ) -> None:
         layout = QHBoxLayout()
 
@@ -42,13 +43,11 @@ class LabelledText:
 
         parent_layout.addLayout(layout)
 
-
     # Retrieve value of the text box.
-    def text(self) -> str: return self._text_input.text()
-
+    def text(self) -> str:
+        return self._text_input.text()
 
     # Toggle visibility of the two components.
     def visibility(self, visible: bool) -> None:
         self._text_label.setVisible(visible)
         self._text_input.setVisible(visible)
-
