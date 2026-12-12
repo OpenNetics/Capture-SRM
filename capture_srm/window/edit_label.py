@@ -5,7 +5,7 @@
 
 from PySide6.QtWidgets import QLineEdit
 
-from utils.style import TEXT_BOX_STYLE
+from capture_srm.utils.style import TEXT_BOX_STYLE
 
 
 #- EditLabel class ---------------------------------------------------------------------------------

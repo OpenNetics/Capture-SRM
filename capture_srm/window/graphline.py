@@ -8,8 +8,8 @@ from typing import Optional
 from PySide6.QtCore import QSize
 from PySide6.QtWidgets import QLabel, QLineEdit
 
-from utils.extra import new_color
-from utils.ui import EditLabel
+from capture_srm.utils.extra import new_color
+from capture_srm.utils.ui import EditLabel
 
 
 #- GraphLine class ---------------------------------------------------------------------------------

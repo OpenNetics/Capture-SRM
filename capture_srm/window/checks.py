@@ -5,7 +5,7 @@
 
 from typing import List, Optional, TypeVar, Type
 
-from src.utils.ui import alert_box
+from capture_srm.utils.ui import alert_box
 
 
 #- Public Methods ----------------------------------------------------------------------------------

@@ -17,16 +17,16 @@ from PySide6.QtWidgets import (
     QSizePolicy,
 )
 
-from utils.ui import alert_box, clear_layout
-from utils.style import (
+from capture_srm.utils.ui import alert_box, clear_layout
+from capture_srm.utils.style import (
     SCROLL_HEIGHT, LABEL_HEAD_STYLE, LABEL_BODY_STYLE,
     COMBOBOX_STYLE, TEXT_BOX_STYLE, SCROLL_BAR_STYLE,
 )
-from utils.typing import(
+from capture_srm.utils.typing import(
     LABEL_RANDOM_STATE, LABEL_N_COMPONENTS, LABEL_THRESHOLD,
     GestureInput, ModelParameters, Tab
 )
-from utils.ui import (
+from capture_srm.utils.ui import (
     spacedv, blank_line, create_button,
 )
 

@@ -10,8 +10,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
 )
 
-from src.utils.style import BACKGROUND_COLOR
-from src.utils.typing import(
+from capture_srm.utils.style import BACKGROUND_COLOR
+from capture_srm.utils.typing import(
     GestureInput, GestureUpdater,
     TAB1, TAB2,
 )

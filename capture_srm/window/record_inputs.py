@@ -13,11 +13,11 @@ from PySide6.QtWidgets import (
     QHBoxLayout, QVBoxLayout,
 )
 
-from src.utils.ui import create_button
-from src.utils.style import (
+from capture_srm.utils.ui import create_button
+from capture_srm.utils.style import (
     BACKGROUND_COLOR, FONT_COLOR,
 )
-from src.utils.typing import (
+from capture_srm.utils.typing import (
     RECORD_ACTION_STOP,
     RECORD_ACTION_START,
     RECORD_ACTION_DISCARD,

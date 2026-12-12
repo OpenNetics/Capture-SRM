@@ -17,17 +17,17 @@ from PySide6.QtWidgets import (
 from opennetics.typing import int2d_t
 from opennetics.utils.debug import alert
 
-from analyse import analyse_create, analyse_update
-from talk import Talk, all_ports, BAUDRATES
-from utils.extra import datestring, parse_string_list
-from utils.ui import spacedh, create_button
-from utils.style import (
+from capture_srm.analyse import analyse_create, analyse_update
+from capture_srm.serial import Talk, all_ports, BAUDRATES
+from capture_srm.utils.extra import datestring, parse_string_list
+from capture_srm.utils.ui import spacedh, create_button
+from capture_srm.utils.style import (
     APPLICATION_NAME,
     BACKGROUND_COLOR, BACKGROUND_HIGHLIGHT_COLOR, ACCENT_COLOR,
     WINDOW_SIZE, GRAPH_HEIGHT, ZOOM_SLIDER_WIDTH,
     RAW_VALUE_BOX_STYLE, COMBOBOX_STYLE, SCROLL_BAR_STYLE, LABEL_BODY_STYLE, TEXT_BOX_STYLE,
 )
-from utils.typing import SensorValues, RecordAction, Tab, sensor_values_t
+from capture_srm.utils.typing import SensorValues, RecordAction, Tab, sensor_values_t
 
 from .gesture_dialog import GestureDialog
 from .record_inputs import RecordInputs

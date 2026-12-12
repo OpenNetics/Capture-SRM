@@ -8,7 +8,7 @@ from PySide6.QtWidgets import (
     QBoxLayout, QHBoxLayout,
 )
 
-from utils.style import (
+from capture_srm.utils.style import (
     TEXT_BOX_STYLE, LABEL_BODY_STYLE,
 )
 

@@ -11,7 +11,7 @@ from sklearn.mixture import GaussianMixture
 from opennetics.file import GestureFile
 from opennetics.typing import float3d_t
 
-from utils.typing import (
+from capture_srm.utils.typing import (
     model_parameters_t, sensor_values_t
 )
 
