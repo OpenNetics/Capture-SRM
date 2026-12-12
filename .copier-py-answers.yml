@@ -1,0 +1,13 @@
+
+# .copier-py-answers.yml.jinja
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v4.3.0
+_src_path: gh:karshosphere/template-python
+binary_build: true
+lib_pack:
+- GUI
+- Serial
+project_description: Desktop app that reads an OpenNetics sensor board over serial,
+    plots it live and trains gesture models into .ges files.
+project_name_raw: Capture SRM
+project_slug: capture-srm
