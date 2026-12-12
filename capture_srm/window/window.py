@@ -501,9 +501,6 @@ class GestureTracker(QWidget):
         elif event.key() == Qt.Key_S:
             self._save_button.click()
 
-        elif event.key() == Qt.Key_T:
-            self._data_view_button.click()
-
         elif event.key() == Qt.Key_Escape:
             self._clear_button.click()
 
