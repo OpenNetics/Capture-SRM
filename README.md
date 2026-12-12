@@ -1,25 +1,74 @@
-# Gesture Tracker (WIP)
+# Capture Srm
 
-Application designed to expand OpenNetics capabilities. A user-friendly interface for reading and
-analysing serial data, this tool helps create `.ges` gesture files, holding machine learning models
-for gesture recognition.
+Desktop app that reads an OpenNetics sensor board over serial, plots it live and trains gesture models into .ges files.
 
-![App Window](.media/window.png)
 
-### Key Features
 
-- **Real-Time Data Monitoring:** Connect to OpenNetics device and view live sensor data. The application
-  plots the data on a graph, while simultaneously displaying the raw readings on the screen.
-- **Data Exporting:** Save read data to a `.txt` file for future analysis or backup purposes.
-- **Gesture Recording:** Capture and repeat a flow of sensor data by manually invoking gestures.
-  This feature allows for the collection of consistent data samples, and generating models based on
-  them.
-- **Machine Learning Integration:** Transform recorded gesture data into a standardised `.ges` file
-  that can be utilised in various programming projects. This simplifies the process of
-  implementing pattern recognition in server applications.
+[![Copier](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/copier-org/copier/master/img/badge/badge-grayscale-inverted-border-orange.json)](https://github.com/karshosphere/template-python)
 
-### Contributing
+## Setup
 
-Contributions are welcome! Feel free to submit issues or pull requests to enhance the functionality
-of Gesture Tracker.
+### Requirements
+
+* Add system requirements here
+
+### Build
+
+```bash
+$ make build
+```
+
+### Run
+
+```bash
+$ uv run main
+$ uv run main --version
+```
+
+`--version` prints the package version, the same one `make release` puts on the wheel; see Release below.
+
+
+
+## Testing
+
+### Run all tests
+
+```bash
+$ make test
+```
+
+### Formatting
+
+```bash
+$ make format           # format in place
+$ make format-dry-run   # list files that need formatting
+```
+
+
+
+## Documentation
+
+* [Project Structure](docs/project_structure.md): repository layout and module responsibilities
+
+
+
+
+## Release
+
+`make release` builds a wheel and an sdist into `dist/`. They install on any platform with Python 3.13.
+
+It also builds a standalone binary with [Nuitka](https://nuitka.net), named `capture-srm-linux-x64` or `capture-srm-linux-arm64`, which runs without Python installed. Nuitka builds only for the machine it runs on, so the binary is for Linux on the dev container's architecture; CI builds the x64 one.
+
+The package version comes from the release tags through setuptools-scm, so there is nothing to bump. In CI it is the version being released; locally it is worked out from `git describe`, which gives a development version such as `0.0.1.dev1+g1234abc` before the first tag, or `0.0.0` without git.
+
+
+
+## Copier Update
+
+The project uses [Copier](https://copier.readthedocs.io/en/stable/) to manage its template. When the template is updated, the project can be easily brought up to date by running the following command from the project root:
+
+```bash
+$ copier update --defaults --answers-file .copier-py-answers.yml
+```
+When the `--defaults` option is used, copier update skips all previously answered questions and prompts only for newly introduced ones.
 
