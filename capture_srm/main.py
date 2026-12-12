@@ -80,14 +80,6 @@ def _build_parser(prog: str) -> argparse.ArgumentParser:
         help="Optional path to a log file.",
     )
 
-    # TODO Example project arg (remove/replace as needed)
-    parser.add_argument(
-        "input",
-        nargs="?",
-        default=None,
-        help="Optional input (example positional argument).",
-    )
-
     return parser
 
 
@@ -159,20 +151,25 @@ def _configure_logging(level: int, log_file: str | None) -> None:
 
 
 def run(args: argparse.Namespace) -> int:
-    """
-    Put your actual app logic here.
-    """
+    """Open the window and keep the serial link running until it closes."""
 
     LOG.debug("Arguments: %s", args)
 
-    if args.input:
-        LOG.info("Got input: %s", args.input)
-    else:
-        LOG.info("No input provided.")
+    # Qt loads here rather than at import, so --version and the tests run without its system libraries
+    from PySide6.QtWidgets import QApplication
 
-    # TODO add code...
+    from capture_srm.serial import Talk
+    from capture_srm.window import GestureTracker
 
-    return 0
+    app = QApplication(sys.argv[:1])
+    talk = Talk()
+    window = GestureTracker(talk)
+    window.show()
+
+    try:
+        return app.exec()
+    finally:
+        talk.stop()
 
 
 def main(argv: Sequence[str] | None = None) -> int:
