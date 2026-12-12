@@ -14,6 +14,13 @@ RUN apt update && apt upgrade -y \
         gcc \
         libc6-dev \
         patchelf \
+        libatomic1 \
+        libgl1 \
+        libegl1 \
+        libxkbcommon0 \
+        libfontconfig1 \
+        libdbus-1-3 \
+        libglib2.0-0t64 \
     && apt clean \
     && apt autoremove \
     && rm -rf /var/lib/apt/lists/*
@@ -37,6 +44,9 @@ WORKDIR /home/user
 
 COPY --from=ghcr.io/astral-sh/uv:0.13.1@sha256:4a1f3666816dafadd20ceb71eac9a7d56d7ef30279f7d64048519ab901ada336 /uv /uvx /usr/local/bin/
 ENV UV_LINK_MODE=copy
+
+# no display in the container; Qt draws offscreen for the tests
+ENV QT_QPA_PLATFORM=offscreen
 
 # Reset frontend to interactive
 ENV DEBIAN_FRONTEND=dialog
