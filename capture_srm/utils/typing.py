@@ -1,18 +1,16 @@
-
 # utils/typing.py
 
-#- Imports -----------------------------------------------------------------------------------------
+# - Imports -----------------------------------------------------------------------------------------
 
 from enum import Enum
 from dataclasses import dataclass, field
 
 from opennetics.utils import defaults
-from opennetics.typing import (
-    float2d_t, float3d_t
-)
+from opennetics.typing import float2d_t, float3d_t
 
 
-#- Constants ---------------------------------------------------------------------------------------
+# - Constants ---------------------------------------------------------------------------------------
+
 
 class RecordAction(Enum):
     STOP = 0
@@ -21,18 +19,21 @@ class RecordAction(Enum):
     RESTART = 3
     TERMINATE = 4
 
+
 class Tab(Enum):
     NONE = 0
     CREATE = 1
     UPDATE = 2
     TEST = 3
 
+
 LABEL_RANDOM_STATE: str = "Random State"
 LABEL_N_COMPONENTS: str = "n Components"
 LABEL_THRESHOLD: str = "Threshold"
 
 
-#- Data Classes ------------------------------------------------------------------------------------
+# - Data Classes ------------------------------------------------------------------------------------
+
 
 # Dataclass holding sensor name and appended time/reading pairs for analysis.
 @dataclass
@@ -48,7 +49,7 @@ class SensorValues:
 # Default parameters for Gaussian Mixture models.
 @dataclass(frozen=True)
 class ModelParameters:
-    threshold:  float = defaults.MODEL_THRESHOLD
+    threshold: float = defaults.MODEL_THRESHOLD
     random_state: int = defaults.MODEL_RANDOM_STATE
     n_components: int = defaults.MODEL_N_COMPONENTS
 
@@ -63,8 +64,7 @@ class GestureInput:
     file_sources: tuple[str, ...] = ()
 
 
-#- Aliases -----------------------------------------------------------------------------------------
+# - Aliases -----------------------------------------------------------------------------------------
 
 sensor_values_t = list[SensorValues]
 model_parameters_t = tuple[ModelParameters, ...]
-

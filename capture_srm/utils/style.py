@@ -1,24 +1,20 @@
-
 # window/style.py
 
-#- Imports -----------------------------------------------------------------------------------------
+# - Imports -----------------------------------------------------------------------------------------
 
 APPLICATION_NAME: str = "Gesture Creator v1.0.0"
 
 
-#- Dimensions --------------------------------------------------------------------------------------
+# - Dimensions --------------------------------------------------------------------------------------
 
-WINDOW_SIZE: dict[str,int] = {
-    "width": 1200,
-    "height": 800
-}
+WINDOW_SIZE: dict[str, int] = {"width": 1200, "height": 800}
 
 GRAPH_HEIGHT: int = 250
-SCROLL_HEIGHT:int = 450
+SCROLL_HEIGHT: int = 450
 ZOOM_SLIDER_WIDTH: int = 150
 
 
-#- Color Scheme ------------------------------------------------------------------------------------
+# - Color Scheme ------------------------------------------------------------------------------------
 
 BACKGROUND_COLOR: str = "#050505"
 FONT_COLOR: str = "#c6c6c6"
@@ -28,7 +24,7 @@ BORDER_COLOR: str = "#11211c"
 BACKGROUND_HIGHLIGHT_COLOR: str = "#101112"
 
 
-#- Object Styles -----------------------------------------------------------------------------------
+# - Object Styles -----------------------------------------------------------------------------------
 
 RAW_VALUE_BOX_STYLE: str = f"""
     background-color: {BACKGROUND_HIGHLIGHT_COLOR};
@@ -100,4 +96,3 @@ SCROLL_BAR_STYLE: str = f"""
         background: none; /* hide the page scroll areas */
     }}
 """
-

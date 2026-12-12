@@ -1,13 +1,13 @@
-
 # serial/read.py
 
-#- Global Variables --------------------------------------------------------------------------------
+# - Global Variables --------------------------------------------------------------------------------
 
 SelectedPort = ""
 BaudRate = ""
 
 
-#- Declarations ------------------------------------------------------------------------------------
+# - Declarations ------------------------------------------------------------------------------------
+
 
 def select_port(port: str) -> None:
     global SelectedPort
@@ -27,4 +27,3 @@ def port() -> str:
 def baud_rate() -> str:
     print(f"Selected Baud Rate: {BaudRate}")
     return BaudRate
-

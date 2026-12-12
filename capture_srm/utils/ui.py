@@ -1,21 +1,26 @@
-
 # utils/ui.py
 
-#- Imports -----------------------------------------------------------------------------------------
+# - Imports -----------------------------------------------------------------------------------------
 
 from typing import Any, Callable
 
 from opennetics.utils.debug import alert
 from PySide6.QtWidgets import (
-    QLabel, QMessageBox, QPushButton, QSpacerItem,
-    QHBoxLayout, QVBoxLayout, QLayout,
+    QLabel,
+    QMessageBox,
+    QPushButton,
+    QSpacerItem,
+    QHBoxLayout,
+    QVBoxLayout,
+    QLayout,
     QSizePolicy,
 )
 
 from .style import BUTTON_STYLE
 
 
-#- Lib ---------------------------------------------------------------------------------------------
+# - Lib ---------------------------------------------------------------------------------------------
+
 
 # Insert a horizontal expanding spacer into a QHBoxLayout.
 def spacedh(layout: QHBoxLayout) -> None:
@@ -38,8 +43,8 @@ def blank_line(layout: QVBoxLayout) -> None:
 
 # Create a styled QPushButton wired to the given callback and arguments.
 def create_button(
-        text: str, hover: str, callback: Callable[..., None], *cb_args: Any, **cb_kwargs: Any
-    ) -> QPushButton:
+    text: str, hover: str, callback: Callable[..., None], *cb_args: Any, **cb_kwargs: Any
+) -> QPushButton:
 
     button = QPushButton(text)
     button.setStyleSheet(BUTTON_STYLE)
@@ -64,7 +69,8 @@ def alert_box(status: str, message: str) -> None:
 def clear_layout(layout: QLayout) -> None:
     while layout.count():
         item = layout.takeAt(0)
-        if item is None: continue
+        if item is None:
+            continue
 
         widget = item.widget()
         if widget:
@@ -77,4 +83,3 @@ def clear_layout(layout: QLayout) -> None:
             clear_layout(child_layout)
             layout.removeItem(item)
             child_layout.deleteLater()
-

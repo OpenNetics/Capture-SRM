@@ -48,3 +48,7 @@ dev = [
     "pytest>=9.1.1",
     "ruff>=0.17.1",
 ]
+
+[tool.ruff]
+# the app's sources were written to 100 columns
+line-length = 100
