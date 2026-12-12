@@ -389,6 +389,15 @@ class GestureTracker(QWidget):
         # ========================================
         tab, dialog_inputs = dialog_return
 
+        # analyse_update saves nothing yet, so recording for it would throw the runs away
+        if tab == Tab.UPDATE:
+            alert_box(
+                "Not Supported",
+                "Updating an existing gesture file is not supported yet. "
+                "Record it as a new gesture instead.",
+            )
+            return
+
         analyse_method = analyse_create if tab == Tab.CREATE else analyse_update
         # .get_inputs() returns None when tab isnt Tab.CREATE or Tab.UPDATE anyways
 
