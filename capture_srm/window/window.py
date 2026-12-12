@@ -302,7 +302,7 @@ class GestureTracker(QWidget):
         # delete the last timestamp
         elif action == RecordAction.DISCARD:
             self._records_stamps.pop()
-            self._plot_widget.setBackground(BACKGROUND_HIGHLIGHT_COLOR)
+            self._plot_widget.setBackground(BACKGROUND_COLOR)
 
         # reset the start point for the current timestamp to current counter value
         elif action == RecordAction.RESTART:
@@ -388,6 +388,15 @@ class GestureTracker(QWidget):
         # parse retrieved values depending on the tab it was returned from
         # ========================================
         tab, dialog_inputs = dialog_return
+
+        # analyse_update saves nothing yet, so recording for it would throw the runs away
+        if tab == Tab.UPDATE:
+            alert_box(
+                "Not Supported",
+                "Updating an existing gesture file is not supported yet. "
+                "Record it as a new gesture instead.",
+            )
+            return
 
         analyse_method = analyse_create if tab == Tab.CREATE else analyse_update
         # .get_inputs() returns None when tab isnt Tab.CREATE or Tab.UPDATE anyways

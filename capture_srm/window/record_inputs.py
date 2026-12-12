@@ -40,7 +40,7 @@ class RecordInputs(QDialog):
         self._total_recordings = total_recordings
         self._call = record_function
         self._recording = False
-        self._recording_counter = 1
+        self._completed = 0
 
         # Recording Index
         self._text_label = QLabel(f"Record {total_recordings} gestures")
@@ -62,11 +62,14 @@ class RecordInputs(QDialog):
     def _button_cancel(self) -> None:
         button_title = self._cancel_button.text()
 
-        if button_title == "Discard":
+        if button_title == "Discard Previous":
             self._text_label.setText(
-                f"Deleted recording {self._recording_counter - 1} of {self._total_recordings}"
+                f"Deleted recording {self._completed} of {self._total_recordings}"
             )
-            self._recording_counter -= 1
+            self._completed -= 1
+            self._start_stop_button.setText("Start")
+            if self._completed == 0:
+                self._cancel_button.setText("Cancel")
             self._call(RecordAction.DISCARD)
 
         elif button_title == "Restart":
@@ -78,21 +81,18 @@ class RecordInputs(QDialog):
 
     # Toggle recording start/stop and advance or finalize the recording session.
     def _button_start_stop(self) -> None:
-        if (
-            self._start_stop_button.text() == "Continue"
-            and self._recording_counter == self._total_recordings
-        ):
+        if self._start_stop_button.text() == "Continue":
             self.accept()
 
         elif self._recording:
             self._recording = False
+            self._completed += 1
             self._cancel_button.setText("Discard Previous")
 
-            if self._recording_counter < self._total_recordings:
+            if self._completed < self._total_recordings:
                 self._start_stop_button.setText("Start")
-                self._recording_counter += 1
                 self._text_label.setText(
-                    f"Record: {self._recording_counter} of {self._total_recordings}"
+                    f"Record: {self._completed + 1} of {self._total_recordings}"
                 )
             else:
                 self._start_stop_button.setText("Continue")
@@ -105,7 +105,7 @@ class RecordInputs(QDialog):
             self._cancel_button.setText("Restart")
             self._start_stop_button.setText("Stop")
             self._text_label.setText(
-                f"Recording: {self._recording_counter} of {self._total_recordings}"
+                f"Recording: {self._completed + 1} of {self._total_recordings}"
             )
             self._call(RecordAction.START)
 
